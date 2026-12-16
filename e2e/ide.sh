@@ -2,6 +2,7 @@
 # Runs the real IDE on a virtual display with the built plugin installed and its MCP server on.
 #   e2e/ide.sh start IDE_DIR PLUGIN_ZIP ENGINE_URL   (waits until the MCP server answers)
 #   e2e/ide.sh screenshot FILE.png
+#   e2e/ide.sh tour DIR ENGINE_URL      (drives the Shardview tool window and settings, and saves mapping.png, search.png, settings.png there)
 #   e2e/ide.sh stop
 # The sandbox lives in build/e2e; the IDE's log is build/e2e/log/idea.log.
 set -euo pipefail
@@ -63,12 +64,13 @@ EOF
 -Didea.trust.all.projects=true
 -Didea.initially.ask.config=never
 -Dide.show.tips.on.startup.default.value=false
+-Dide.native.launcher=true
 -Didea.is.internal=false
 EOF
 
     # shellcheck disable=SC2016 # The inner shell expands DISPLAY, which xvfb-run has just set.
     IDEA_PROPERTIES="$sandbox/idea.properties" IDEA_VM_OPTIONS="$sandbox/idea.vmoptions" \
-        setsid xvfb-run -a -s "-screen 0 1600x1000x24 -ac" \
+        setsid xvfb-run -a -s "-screen 0 1400x960x24 -ac" \
         sh -c 'echo "$DISPLAY" > "$0"; exec "$1" "$2"' "$sandbox/display" "$ide/bin/idea.sh" "$sandbox/project" \
         > "$sandbox/log/stdout.log" 2>&1 < /dev/null &
     echo $! > "$pidfile"
@@ -85,12 +87,53 @@ EOF
 }
 
 screenshot() {
-    ffmpeg -loglevel error -y -f x11grab -video_size 1600x1000 -i "$(cat "$sandbox/display")" -frames:v 1 "$1"
+    ffmpeg -loglevel error -y -f x11grab -draw_mouse 0 -video_size 1380x920 -i "$(cat "$sandbox/display")+10,20" -frames:v 1 "$1"
+}
+
+# The screen is fixed, so the controls are always where these coordinates put them.
+tour() {
+    local dir="$1" engine="$2"
+    export DISPLAY
+    DISPLAY="$(cat "$sandbox/display")"
+    mkdir -p "$dir"
+    click() { xdotool mousemove "$(($1 + 10))" "$(($2 + 20))" click 1; }
+    xdotool key ctrl+shift+a
+    sleep 2
+    xdotool type --delay 80 Shardview
+    sleep 3
+    xdotool key Return
+    sleep 4
+    xdotool key ctrl+shift+apostrophe # maximize the tool window
+    sleep 2
+    xdotool mousemove 710 430 mousedown 1 mousemove 710 350 mousemove 710 300 mouseup 1 # give the editors the room
+    sleep 1
+    click 200 192 # the first index row, to focus the table
+    # The list is sorted by name and may hold system indices (OpenSearch records query insights), so count to books.
+    local row
+    row="$(curl -sf "$engine/_cat/indices?h=index&s=index" | grep -nx books | cut -d: -f1)"
+    xdotool key --repeat "$((row - 1))" --delay 100 Down
+    sleep 3
+    screenshot "$dir/mapping.png"
+    click 152 306 # the Console tab
+    sleep 1
+    click 93 354 # Run
+    sleep 5
+    screenshot "$dir/search.png"
+    click 305 134 # Settings
+    sleep 4
+    click 600 206 # the connection
+    sleep 1
+    click 543 176 # edit it
+    sleep 2
+    click 588 553 # Test Connection
+    sleep 4
+    screenshot "$dir/settings.png"
 }
 
 case "${1:-}" in
+    tour) tour "$2" "$3" ;;
     start) shift; start "$@" ;;
     screenshot) screenshot "$2" ;;
     stop) stop ;;
-    *) echo "usage: $0 start IDE_DIR PLUGIN_ZIP ENGINE_URL | screenshot FILE.png | stop" >&2; exit 64 ;;
+    *) echo "usage: $0 start IDE_DIR PLUGIN_ZIP ENGINE_URL | screenshot FILE.png | tour DIR ENGINE_URL | stop" >&2; exit 64 ;;
 esac

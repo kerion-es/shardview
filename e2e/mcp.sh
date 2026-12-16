@@ -34,8 +34,7 @@ expect get_document '{"connection":"local","index":"books","id":"25"}' 0 'Franke
 expect get_document '{"connection":"local","index":"books","id":"999"}' 1 "Document '999' not found in index 'books'."
 expect count '{"connection":"nope","index":"books"}' 1 "No connection named 'nope'"
 
-mkdir -p "$shots"
-"$here/ide.sh" screenshot "$shots/ide.png"
-echo "  screenshot $shots/ide.png"
+"$here/ide.sh" tour "$shots" "$engine"
+echo "  screenshots in $shots"
 
 exit $((failures > 0))

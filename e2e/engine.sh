@@ -64,7 +64,15 @@ load() {
     done
     curl -sf -X POST "$target/_bulk?refresh=true" -H 'Content-Type: application/x-ndjson' \
         --data-binary "@$root/testdata/books.ndjson" | grep -q '"errors":false'
-    curl -sf "$target/_cluster/health?wait_for_status=green&timeout=30s" >/dev/null
+    # OpenSearch creates its own system indices a few seconds after startup, and the cluster is yellow while one initializes:
+    # wait for green five times in a row.
+    local greens=0
+    for _ in $(seq 60); do
+        if curl -sf "$target/_cluster/health?wait_for_status=green&timeout=1s" >/dev/null 2>&1; then greens=$((greens + 1)); else greens=0; fi
+        [[ $greens -ge 5 ]] && return 0
+        sleep 1
+    done
+    return 1
 }
 
 stop() {

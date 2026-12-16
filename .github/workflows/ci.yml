@@ -45,8 +45,8 @@ jobs:
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v6
       - uses: astral-sh/setup-uv@v10.4.2
-      - name: Install Xvfb and ffmpeg
-        run: sudo apt-get update -q && sudo apt-get install -yq xvfb ffmpeg shellcheck
+      - name: Install Xvfb, xdotool and ffmpeg
+        run: sudo apt-get update -q && sudo apt-get install -yq xvfb xdotool ffmpeg shellcheck
       - name: Cache the test IDE
         uses: actions/cache@v6
         with:
