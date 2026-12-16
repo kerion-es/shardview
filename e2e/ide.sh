@@ -2,7 +2,7 @@
 # Runs the real IDE on a virtual display with the built plugin installed and its MCP server on.
 #   e2e/ide.sh start IDE_DIR PLUGIN_ZIP ENGINE_URL   (waits until the MCP server answers)
 #   e2e/ide.sh screenshot FILE.png
-#   e2e/ide.sh tour DIR ENGINE_URL      (drives the Shardview tool window and settings, and saves default.png, mapping.png, search.png, settings.png there)
+#   e2e/ide.sh tour DIR ENGINE_URL      (drives the Shardview tool window and settings, and saves default.png, mapping.png, search.png, settings.png and connection.png there)
 #   e2e/ide.sh stop
 # The sandbox lives in build/e2e; the IDE's log is build/e2e/log/idea.log.
 set -euo pipefail
@@ -122,13 +122,24 @@ tour() {
     screenshot "$dir/search.png"
     click 305 134 # Settings
     sleep 4
-    click 600 206 # the connection
-    sleep 1
-    click 543 176 # edit it
+    window_shot Settings "$dir/settings.png"
+    xdotool mousemove 610 271 click --repeat 2 --delay 120 1 # double-click the connection to edit it (600,251 in the screenshot)
     sleep 2
-    click 588 553 # Test Connection
+    xdotool key alt+t # Test Connection
     sleep 4
-    screenshot "$dir/settings.png"
+    window_shot "Edit Connection" "$dir/connection.png"
+    xdotool key Escape
+    sleep 1
+    xdotool key Escape
+}
+
+# window_shot TITLE FILE: just that window, for a dialog the virtual display shows without a frame.
+window_shot() {
+    local geometry
+    geometry="$(xwininfo -root -children | grep -F "\"$1\"" | grep -o '[0-9]*x[0-9]*+[0-9]*+[0-9]*' | head -n 1 || true)"
+    [[ -n $geometry ]] || { echo "no window named $1" >&2; return 1; }
+    ffmpeg -loglevel error -y -f x11grab -draw_mouse 0 -video_size "${geometry%%+*}" \
+        -i "$DISPLAY+$(cut -d+ -f2 <<<"$geometry"),$(cut -d+ -f3 <<<"$geometry")" -frames:v 1 "$2"
 }
 
 case "${1:-}" in

@@ -45,8 +45,8 @@ jobs:
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v6
       - uses: astral-sh/setup-uv@v10.4.2
-      - name: Install Xvfb, xdotool and ffmpeg
-        run: sudo apt-get update -q && sudo apt-get install -yq xvfb xdotool ffmpeg shellcheck
+      - name: Install Xvfb, xdotool, xwininfo and ffmpeg
+        run: sudo apt-get update -q && sudo apt-get install -yq xvfb xdotool x11-utils ffmpeg shellcheck
       - name: Cache the test IDE
         uses: actions/cache@v6
         with:
@@ -105,8 +105,16 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v6
+      # Maven Central answers 429 to bursts from GitHub runners; Gradle's own retries are seconds apart.
       - name: verifyPlugin
-        run: ./gradlew --console=plain verifyPlugin -Pshardview.verifyIde=${{ matrix.ide }}
+        shell: bash
+        run: |
+          for wait in 60 180 0; do
+            ./gradlew --console=plain verifyPlugin -Pshardview.verifyIde=${{ matrix.ide }} 2>&1 | tee gradle.log && exit 0
+            grep -q 'status code 429' gradle.log && [ "$wait" -gt 0 ] || exit 1
+            echo "Maven Central rate limit; retrying in ${wait}s"
+            sleep "$wait"
+          done
       - name: Upload the verifier report
         if: always()
         uses: actions/upload-artifact@v7

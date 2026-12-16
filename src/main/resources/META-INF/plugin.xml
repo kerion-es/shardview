@@ -3,19 +3,37 @@
     <name>Shardview</name>
     <vendor url="https://kerion.es">Kerion</vendor>
     <description><![CDATA[
-    <p>A free, open-source Elasticsearch and OpenSearch client that also gives the AI agents connected to the IDE
-    read-only tools to query your clusters. Works with Elasticsearch 8/9 and OpenSearch 2/3.</p>
+    <p>Browse and query Elasticsearch and OpenSearch without leaving the IDE, and let the AI agent you work with look at the
+    same data, read-only.</p>
+
+    <h3>In the tool window</h3>
     <ul>
-      <li>Browse the indices of each connection: health, document count and size.</li>
-      <li>See the mapping of an index.</li>
-      <li>Run <code>_search</code> queries from a JSON console.</li>
-      <li>Let agents list connections, read cluster health, indices and mappings, search, count and fetch documents,
-          through the IDE's own MCP server (Settings | Tools | MCP Server).</li>
+      <li>Every index of a cluster with its health, document count and size.</li>
+      <li>The mapping of an index, one click away.</li>
+      <li>A JSON console for <code>_search</code> queries, with the response beside it.</li>
     </ul>
-    <p><b>Read-only, enforced.</b> Every request, from the tool window and from the agent tools alike, is checked
-    against a fixed allowlist of read endpoints before it leaves the IDE. Anything else, such as a delete, a bulk write
-    or an index creation, is rejected. The `size` of an agent search is capped at 100 and every agent response is capped at 256 KB.</p>
-    <p>Passwords and API keys are stored in the IDE password safe, never in the settings files.</p>
+
+    <h3>For your agent</h3>
+    <p>Shardview adds seven tools to the MCP server built into the IDE, so Claude Code, Junie, AI Assistant or any other MCP
+    client connected to it can list your connections, check cluster health, list indices, read mappings, search, count and
+    fetch documents. Ask "why does this query return nothing?" and the agent can look at the mapping and the data itself.</p>
+
+    <h3>Read-only, enforced</h3>
+    <p>Every request, from the tool window and from the agent tools alike, is checked against a fixed list of read endpoints
+    before it leaves the IDE. Deletes, bulk writes, index changes and everything else are rejected, so an agent cannot change
+    your data even if it tries. Agent searches return at most 100 hits and every agent response is capped at 256 KB.
+    Passwords and API keys stay in the IDE password safe, never in the settings files.</p>
+
+    <h3>Getting started</h3>
+    <ol>
+      <li>Add a connection in <b>Settings | Tools | Shardview</b> and press <b>Test Connection</b>.</li>
+      <li>Open the <b>Shardview</b> tool window.</li>
+      <li>For agents, tick <b>Enable MCP Server</b> in <b>Settings | Tools | MCP Server</b> and connect your agent from there.</li>
+    </ol>
+
+    <p>Works with Elasticsearch 8 and 9 and OpenSearch 2 and 3, with no authentication, username and password, or an API key.
+    Free and open source under the Apache 2.0 license:
+    <a href="https://github.com/kerion-es/shardview">source code and issues on GitHub</a>.</p>
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>
