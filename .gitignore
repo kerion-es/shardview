@@ -3,3 +3,6 @@ build/
 .gradle/
 .intellijPlatform/
 .kotlin/
+__pycache__/
+.ruff_cache/
+.pytest_cache/
