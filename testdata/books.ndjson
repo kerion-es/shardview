@@ -1,0 +1,96 @@
+{"index": {"_index": "books", "_id": "1"}}
+{"title": "Dune", "author": "Frank Herbert", "year": 1965, "genres": ["science fiction"], "pages": 412, "rating": 4.3}
+{"index": {"_index": "books", "_id": "2"}}
+{"title": "Foundation", "author": "Isaac Asimov", "year": 1951, "genres": ["science fiction"], "pages": 255, "rating": 4.2}
+{"index": {"_index": "books", "_id": "3"}}
+{"title": "Neuromancer", "author": "William Gibson", "year": 1984, "genres": ["science fiction", "cyberpunk"], "pages": 271, "rating": 3.9}
+{"index": {"_index": "books", "_id": "4"}}
+{"title": "The Left Hand of Darkness", "author": "Ursula K. Le Guin", "year": 1969, "genres": ["science fiction"], "pages": 304, "rating": 4.1}
+{"index": {"_index": "books", "_id": "5"}}
+{"title": "A Wizard of Earthsea", "author": "Ursula K. Le Guin", "year": 1968, "genres": ["fantasy"], "pages": 183, "rating": 4.0}
+{"index": {"_index": "books", "_id": "6"}}
+{"title": "The Hobbit", "author": "J. R. R. Tolkien", "year": 1937, "genres": ["fantasy"], "pages": 310, "rating": 4.3}
+{"index": {"_index": "books", "_id": "7"}}
+{"title": "Pride and Prejudice", "author": "Jane Austen", "year": 1813, "genres": ["romance", "classic"], "pages": 432, "rating": 4.3}
+{"index": {"_index": "books", "_id": "8"}}
+{"title": "Moby-Dick", "author": "Herman Melville", "year": 1851, "genres": ["adventure", "classic"], "pages": 635, "rating": 3.5}
+{"index": {"_index": "books", "_id": "9"}}
+{"title": "One Hundred Years of Solitude", "author": "Gabriel Garcia Marquez", "year": 1967, "genres": ["magical realism"], "pages": 417, "rating": 4.1}
+{"index": {"_index": "books", "_id": "10"}}
+{"title": "Don Quixote", "author": "Miguel de Cervantes", "year": 1605, "genres": ["classic", "satire"], "pages": 1072, "rating": 3.9}
+{"index": {"_index": "books", "_id": "11"}}
+{"title": "The Name of the Rose", "author": "Umberto Eco", "year": 1980, "genres": ["mystery", "historical"], "pages": 536, "rating": 4.1}
+{"index": {"_index": "books", "_id": "12"}}
+{"title": "Brave New World", "author": "Aldous Huxley", "year": 1932, "genres": ["dystopia", "classic"], "pages": 268, "rating": 4.0}
+{"index": {"_index": "books", "_id": "13"}}
+{"title": "Nineteen Eighty-Four", "author": "George Orwell", "year": 1949, "genres": ["dystopia", "classic"], "pages": 328, "rating": 4.2}
+{"index": {"_index": "books", "_id": "14"}}
+{"title": "Fahrenheit 451", "author": "Ray Bradbury", "year": 1953, "genres": ["dystopia"], "pages": 194, "rating": 4.0}
+{"index": {"_index": "books", "_id": "15"}}
+{"title": "The Hitchhiker's Guide to the Galaxy", "author": "Douglas Adams", "year": 1979, "genres": ["science fiction", "comedy"], "pages": 224, "rating": 4.2}
+{"index": {"_index": "books", "_id": "16"}}
+{"title": "Snow Crash", "author": "Neal Stephenson", "year": 1992, "genres": ["science fiction", "cyberpunk"], "pages": 480, "rating": 4.0}
+{"index": {"_index": "books", "_id": "17"}}
+{"title": "The Shadow of the Wind", "author": "Carlos Ruiz Zafon", "year": 2001, "genres": ["mystery"], "pages": 487, "rating": 4.3}
+{"index": {"_index": "books", "_id": "18"}}
+{"title": "Hyperion", "author": "Dan Simmons", "year": 1989, "genres": ["science fiction"], "pages": 482, "rating": 4.2}
+{"index": {"_index": "books", "_id": "19"}}
+{"title": "The Dispossessed", "author": "Ursula K. Le Guin", "year": 1974, "genres": ["science fiction"], "pages": 387, "rating": 4.2}
+{"index": {"_index": "books", "_id": "20"}}
+{"title": "Jane Eyre", "author": "Charlotte Bronte", "year": 1847, "genres": ["romance", "classic"], "pages": 532, "rating": 4.1}
+{"index": {"_index": "books", "_id": "21"}}
+{"title": "The Master and Margarita", "author": "Mikhail Bulgakov", "year": 1967, "genres": ["satire", "fantasy"], "pages": 412, "rating": 4.3}
+{"index": {"_index": "books", "_id": "22"}}
+{"title": "Solaris", "author": "Stanislaw Lem", "year": 1961, "genres": ["science fiction"], "pages": 204, "rating": 4.0}
+{"index": {"_index": "books", "_id": "23"}}
+{"title": "Kindred", "author": "Octavia E. Butler", "year": 1979, "genres": ["science fiction", "historical"], "pages": 264, "rating": 4.3}
+{"index": {"_index": "books", "_id": "24"}}
+{"title": "The Count of Monte Cristo", "author": "Alexandre Dumas", "year": 1844, "genres": ["adventure", "classic"], "pages": 1276, "rating": 4.3}
+{"index": {"_index": "books", "_id": "25"}}
+{"title": "Frankenstein", "author": "Mary Shelley", "year": 1818, "genres": ["horror", "classic"], "pages": 280, "rating": 3.9}
+{"index": {"_index": "authors", "_id": "1"}}
+{"name": "Aldous Huxley", "books": 1}
+{"index": {"_index": "authors", "_id": "2"}}
+{"name": "Alexandre Dumas", "books": 1}
+{"index": {"_index": "authors", "_id": "3"}}
+{"name": "Carlos Ruiz Zafon", "books": 1}
+{"index": {"_index": "authors", "_id": "4"}}
+{"name": "Charlotte Bronte", "books": 1}
+{"index": {"_index": "authors", "_id": "5"}}
+{"name": "Dan Simmons", "books": 1}
+{"index": {"_index": "authors", "_id": "6"}}
+{"name": "Douglas Adams", "books": 1}
+{"index": {"_index": "authors", "_id": "7"}}
+{"name": "Frank Herbert", "books": 1}
+{"index": {"_index": "authors", "_id": "8"}}
+{"name": "Gabriel Garcia Marquez", "books": 1}
+{"index": {"_index": "authors", "_id": "9"}}
+{"name": "George Orwell", "books": 1}
+{"index": {"_index": "authors", "_id": "10"}}
+{"name": "Herman Melville", "books": 1}
+{"index": {"_index": "authors", "_id": "11"}}
+{"name": "Isaac Asimov", "books": 1}
+{"index": {"_index": "authors", "_id": "12"}}
+{"name": "J. R. R. Tolkien", "books": 1}
+{"index": {"_index": "authors", "_id": "13"}}
+{"name": "Jane Austen", "books": 1}
+{"index": {"_index": "authors", "_id": "14"}}
+{"name": "Mary Shelley", "books": 1}
+{"index": {"_index": "authors", "_id": "15"}}
+{"name": "Miguel de Cervantes", "books": 1}
+{"index": {"_index": "authors", "_id": "16"}}
+{"name": "Mikhail Bulgakov", "books": 1}
+{"index": {"_index": "authors", "_id": "17"}}
+{"name": "Neal Stephenson", "books": 1}
+{"index": {"_index": "authors", "_id": "18"}}
+{"name": "Octavia E. Butler", "books": 1}
+{"index": {"_index": "authors", "_id": "19"}}
+{"name": "Ray Bradbury", "books": 1}
+{"index": {"_index": "authors", "_id": "20"}}
+{"name": "Stanislaw Lem", "books": 1}
+{"index": {"_index": "authors", "_id": "21"}}
+{"name": "Umberto Eco", "books": 1}
+{"index": {"_index": "authors", "_id": "22"}}
+{"name": "Ursula K. Le Guin", "books": 3}
+{"index": {"_index": "authors", "_id": "23"}}
+{"name": "William Gibson", "books": 1}

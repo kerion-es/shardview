@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# What was tested last, against which IDE and engines, and how it went: the last bin/check run here, then CI.
+set -uo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+report="$root/build/check/last.txt"
+
+echo "== local (bin/check)"
+if [[ -f $report ]]; then
+    cat "$report"
+    head="$(git -C "$root" rev-parse --short HEAD)"
+    grep -q "^commit: $head\$" "$report" || echo "note:   HEAD is now $head; this report is for an older tree"
+else
+    echo "no run in this checkout yet"
+fi
+
+echo
+echo "== CI (GitHub Actions)"
+remote="$(git -C "$root" remote get-url origin 2>/dev/null)"
+if [[ $remote != *github.com* ]]; then
+    echo "no GitHub remote yet"
+elif ! command -v gh >/dev/null; then
+    echo "gh is not installed"
+else
+    (cd "$root" && gh run list --limit 6 --json workflowName,headBranch,headSha,conclusion,status,createdAt,url \
+        --template '{{range .}}{{printf "%-8s %-11s %-8s %.7s %s %s\n" .workflowName .status .conclusion .headSha .createdAt .url}}{{end}}')
+fi

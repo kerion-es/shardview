@@ -1,0 +1,13 @@
+{
+  "settings": { "number_of_shards": 1, "number_of_replicas": 0 },
+  "mappings": {
+    "properties": {
+      "title": { "type": "text", "fields": { "raw": { "type": "keyword" } } },
+      "author": { "type": "keyword" },
+      "year": { "type": "integer" },
+      "genres": { "type": "keyword" },
+      "pages": { "type": "integer" },
+      "rating": { "type": "float" }
+    }
+  }
+}

@@ -1,0 +1,30 @@
+<idea-plugin>
+    <id>dev.kerion.shardview</id>
+    <name>Shardview</name>
+    <vendor url="https://kerion.es">Kerion</vendor>
+    <description><![CDATA[
+    <p>A free, open-source Elasticsearch and OpenSearch client that also gives the AI agents connected to the IDE
+    read-only tools to query your clusters. Works with Elasticsearch 8/9 and OpenSearch 2/3.</p>
+    <ul>
+      <li>Browse the indices of each connection: health, document count and size.</li>
+      <li>See the mapping of an index.</li>
+      <li>Run <code>_search</code> queries from a JSON console.</li>
+      <li>Let agents list connections, read cluster health, indices and mappings, search, count and fetch documents,
+          through the IDE's own MCP server (Settings | Tools | MCP Server).</li>
+    </ul>
+    <p><b>Read-only, enforced.</b> Every request, from the tool window and from the agent tools alike, is checked
+    against a fixed allowlist of read endpoints before it leaves the IDE. Anything else, such as a delete, a bulk write
+    or an index creation, is rejected. The `size` of an agent search is capped at 100 and every agent response is capped at 256 KB.</p>
+    <p>Passwords and API keys are stored in the IDE password safe, never in the settings files.</p>
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+    <depends optional="true" config-file="shardview-mcp.xml">com.intellij.mcpServer</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <toolWindow id="Shardview" anchor="bottom" icon="/icons/shardview.svg"
+                    factoryClass="dev.kerion.shardview.ui.ShardviewToolWindowFactory"/>
+        <applicationConfigurable parentId="tools" id="dev.kerion.shardview" displayName="Shardview"
+                                 instance="dev.kerion.shardview.ui.ShardviewConfigurable"/>
+    </extensions>
+</idea-plugin>

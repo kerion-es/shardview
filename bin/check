@@ -1,0 +1,167 @@
+#!/usr/bin/env bash
+# The gate: green means done.
+#   bin/check              build, unit and platform tests, ktlint, detekt; engine tests and the MCP end-to-end run
+#                           against each engine whose Docker image is already here (skipped, and said so, if none is)
+#   bin/check --full   all of that against every engine (pulling the images it lacks), plus verifyPlugin
+# SHARDVIEW_ENGINE_URL      test that engine (a CI service) instead of starting them; SHARDVIEW_ENGINE_NAME names it
+# SHARDVIEW_IDE_DIR         the unpacked IDE; by default tmp/ide of the main checkout (--full downloads it there)
+# The last run's report is build/check/last.txt; bin/estado shows it.
+set -uo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$root" || exit 1
+full=false
+case "${1:-}" in
+    --full) full=true ;;
+    "") ;;
+    *) echo "usage: bin/check [--full]" >&2; exit 64 ;;
+esac
+
+out="$root/build/check"
+report="$out/last.txt"
+rm -rf "$out"
+mkdir -p "$out"
+failed=0
+
+say() { echo "$*" | tee -a "$report"; }
+step() { # step ok|FAIL|SKIP TEXT
+    [[ $1 == FAIL ]] && failed=1
+    say "$(printf '%-5s %s' "$1" "$2")"
+}
+
+# Test counts from the JUnit reports of the last Gradle test run, and the names of the failures.
+junit() {
+    python3 - "$root/build/test-results/test" <<'PY'
+import pathlib, sys, xml.etree.ElementTree as ET
+tests = failed = skipped = 0
+names = []
+for f in sorted(pathlib.Path(sys.argv[1]).glob("TEST-*.xml")):
+    for case in ET.parse(f).getroot().iter("testcase"):
+        tests += 1
+        if case.find("skipped") is not None:
+            skipped += 1
+        elif case.find("failure") is not None or case.find("error") is not None:
+            failed += 1
+            names.append(f"{case.get('classname', '').rsplit('.', 1)[-1]}.{case.get('name')}")
+line = f"{tests} tests, {failed} failed, {skipped} skipped"
+print(line + (": " + "; ".join(names) if names else ""))
+PY
+}
+
+ide_version="$(sed -n 's/^shardview.ideVersion=//p' gradle.properties)"
+common="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)"
+ide_home="$(dirname "${common:-$root/.git}")/tmp/ide"
+
+find_ide() {
+    local dir
+    for dir in ${SHARDVIEW_IDE_DIR:-} "$ide_home"/*/; do
+        dir="${dir%/}"
+        if [[ -f $dir/product-info.json ]] && grep -q "\"version\": \"$ide_version\"" "$dir/product-info.json"; then
+            echo "$dir"
+            return 0
+        fi
+    done
+    return 1
+}
+
+ide="$(find_ide)"
+if [[ -z $ide && $full == true ]]; then
+    echo "Downloading IntelliJ IDEA Community $ide_version into $ide_home"
+    mkdir -p "$ide_home"
+    curl -sfL "https://download.jetbrains.com/idea/ideaIC-$ide_version.tar.gz" | tar -xz -C "$ide_home"
+    ide="$(find_ide)"
+fi
+gradle=(./gradlew -q --console=plain)
+if [[ -n $ide ]]; then
+    gradle+=("-Pshardview.ideDir=$ide")
+    ide_label="IC-$ide_version ($(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["buildNumber"])' "$ide/product-info.json"), $ide)"
+else
+    ide_label="IC-$ide_version (resolved by Gradle)"
+fi
+
+commit="$(git rev-parse --short HEAD 2>/dev/null)"
+[[ -n "$(git status --porcelain 2>/dev/null)" ]] && commit="$commit + uncommitted changes"
+say "date:   $(date -u '+%Y-%m-%d %H:%M UTC')"
+say "commit: $commit"
+say "mode:   $([[ $full == true ]] && echo full || echo local)"
+say "ide:    $ide_label"
+
+# Without an engine URL the build leaves the engine tests out; they run below, once testdata/ is loaded.
+if env -u SHARDVIEW_ENGINE_URL "${gradle[@]}" check buildPlugin; then
+    step ok "build, unit and platform tests ($(junit)), ktlint, detekt"
+else
+    step FAIL "build, tests ($(junit)), ktlint or detekt; see the output above and build/reports/"
+fi
+zips=(build/distributions/shardview-*.zip)
+zip="${zips[0]}"
+[[ -f $zip ]] || zip=""
+
+if shellcheck bin/check bin/estado e2e/*.sh; then
+    step ok "shellcheck"
+else
+    step FAIL "shellcheck (it must be installed)"
+fi
+
+# Engine tests, and the e2e once, against a running engine loaded with testdata/.
+e2e_done=false
+test_engine() { # test_engine NAME URL
+    local name="$1" url="$2" version
+    version="$(e2e/engine.sh version "$url" 2>/dev/null || echo "$name")"
+    if SHARDVIEW_ENGINE_URL="$url" "${gradle[@]}" test --tests 'dev.kerion.shardview.engine.*'; then
+        step ok "engine tests on $version ($(junit))"
+    else
+        step FAIL "engine tests on $version ($(junit))"
+    fi
+    [[ $e2e_done == true ]] && return
+    e2e_done=true
+    if [[ -z $ide || -z $zip ]]; then
+        step FAIL "MCP e2e on $version: needs an unpacked IDE ($ide_home or SHARDVIEW_IDE_DIR) and the plugin zip"
+    elif e2e/mcp.sh "$ide" "$zip" "$url" "$out/screenshots/$name"; then
+        step ok "MCP e2e on $version, IDE IC-$ide_version, screenshot in build/check/screenshots/$name"
+    else
+        step FAIL "MCP e2e on $version; IDE log in build/e2e/log/idea.log"
+    fi
+}
+
+tested=0
+if [[ -n ${SHARDVIEW_ENGINE_URL:-} ]]; then
+    if e2e/engine.sh load "$SHARDVIEW_ENGINE_URL"; then
+        test_engine "${SHARDVIEW_ENGINE_NAME:-engine}" "$SHARDVIEW_ENGINE_URL"
+    else
+        step FAIL "cannot load testdata/ into $SHARDVIEW_ENGINE_URL"
+    fi
+    tested=1
+else
+    missing=()
+    for engine in $(e2e/engine.sh list); do
+        image="$(e2e/engine.sh image "$engine")"
+        if [[ $full == false ]] && ! docker image inspect "$image" >/dev/null 2>&1; then
+            missing+=("$engine")
+            continue
+        fi
+        tested=$((tested + 1))
+        if url="$(e2e/engine.sh start "$engine")"; then
+            test_engine "$engine" "$url"
+        else
+            step FAIL "cannot start $engine ($image)"
+        fi
+        e2e/engine.sh stop
+    done
+    if [[ ${#missing[@]} -gt 0 ]]; then
+        step SKIP "engine tests on ${missing[*]}: no Docker image here (bin/check --full pulls them)"
+    fi
+fi
+if [[ $tested -eq 0 ]]; then
+    step SKIP "MCP e2e: no engine to run it against"
+fi
+
+if [[ $full == true ]]; then
+    if "${gradle[@]}" verifyPlugin; then
+        step ok "verifyPlugin against IC-$ide_version"
+    else
+        step FAIL "verifyPlugin; see build/reports/pluginVerifier/"
+    fi
+fi
+
+if [[ $failed -eq 0 ]]; then say "result: green"; else say "result: RED"; fi
+exit "$failed"

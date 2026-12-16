@@ -1,0 +1,8 @@
+config:
+  validation: true
+  warningsAsErrors: true
+
+style:
+  MaxLineLength:
+    # The same limit ktlint enforces, so the formatter and the linter agree.
+    maxLineLength: 140

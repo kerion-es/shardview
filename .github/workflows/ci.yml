@@ -1,0 +1,116 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  # bin/check --full against each engine, run as a service: build, tests, linters, engine tests,
+  # the MCP end-to-end run in Xvfb with its screenshot, and verifyPlugin on the IDE the tests use.
+  # The images are the ones e2e/engine.sh starts locally.
+  elasticsearch:
+    name: check, elasticsearch-${{ matrix.major }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - major: 8
+            image: docker.elastic.co/elasticsearch/elasticsearch:8.19.26
+          - major: 9
+            image: docker.elastic.co/elasticsearch/elasticsearch:9.6.0
+    services:
+      engine:
+        image: ${{ matrix.image }}
+        ports: ["9200:9200"]
+        env:
+          discovery.type: single-node
+          xpack.security.enabled: "false"
+          xpack.ml.enabled: "false"
+          cluster.routing.allocation.disk.threshold_enabled: "false"
+          ES_JAVA_OPTS: -Xms512m -Xmx512m
+    env:
+      SHARDVIEW_ENGINE_URL: http://127.0.0.1:9200
+      SHARDVIEW_ENGINE_NAME: elasticsearch-${{ matrix.major }}
+    steps: &check
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: astral-sh/setup-uv@v10
+      - name: Install Xvfb and ffmpeg
+        run: sudo apt-get update -q && sudo apt-get install -yq xvfb ffmpeg shellcheck
+      - name: Cache the test IDE
+        uses: actions/cache@v6
+        with:
+          path: tmp/ide
+          key: ide-${{ hashFiles('gradle.properties') }}
+      - name: bin/check --full
+        run: bin/check --full
+      - name: Upload the report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: check-${{ env.SHARDVIEW_ENGINE_NAME }}
+          path: |
+            build/check/
+            build/e2e/log/
+          if-no-files-found: ignore
+
+  opensearch:
+    name: check, opensearch-${{ matrix.major }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - major: 2
+            image: opensearchproject/opensearch:2.19.9
+          - major: 3
+            image: opensearchproject/opensearch:3.10.1
+    services:
+      engine:
+        image: ${{ matrix.image }}
+        ports: ["9200:9200"]
+        env:
+          discovery.type: single-node
+          DISABLE_SECURITY_PLUGIN: "true"
+          DISABLE_INSTALL_DEMO_CONFIG: "true"
+          cluster.routing.allocation.disk.threshold_enabled: "false"
+          OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+    env:
+      SHARDVIEW_ENGINE_URL: http://127.0.0.1:9200
+      SHARDVIEW_ENGINE_NAME: opensearch-${{ matrix.major }}
+    steps: *check
+
+  verify:
+    name: verifyPlugin, ${{ matrix.ide }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # current is the IDE in gradle.properties (2025.2), the oldest supported; latest is the newest stable IntelliJ IDEA.
+        ide: [current, IU-2025.3.6.3, latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v6
+      - name: verifyPlugin
+        run: ./gradlew --console=plain verifyPlugin -Pshardview.verifyIde=${{ matrix.ide }}
+      - name: Upload the verifier report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: verifier-${{ matrix.ide }}
+          path: build/reports/pluginVerifier/
+          if-no-files-found: ignore
