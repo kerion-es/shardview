@@ -26,11 +26,14 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import java.awt.BorderLayout
+import java.awt.Dimension
 import java.awt.FlowLayout
+import java.awt.event.MouseEvent
 import javax.swing.JButton
 import javax.swing.JPanel
 import javax.swing.ListSelectionModel
 import javax.swing.table.AbstractTableModel
+import javax.swing.table.JTableHeader
 
 class ShardviewPanel(
     private val project: Project,
@@ -54,6 +57,10 @@ class ShardviewPanel(
             com.intellij.ui.SimpleListCellRenderer
                 .create("") { it.name }
         connections.addActionListener { if (!rebuilding) loadIndices() }
+        table.tableHeader =
+            object : JTableHeader(table.columnModel) {
+                override fun getToolTipText(event: MouseEvent): String? = DOCS_TIP.takeIf { columnAtPoint(event.point) == DOCS_COLUMN }
+            }
         table.selectionModel.selectionMode = ListSelectionModel.SINGLE_SELECTION
         table.selectionModel.addListSelectionListener { if (!it.valueIsAdjusting) loadMapping() }
 
@@ -83,6 +90,8 @@ class ShardviewPanel(
                 addTab("Mapping", mapping)
                 addTab("Console", console)
             }
+        // The editors' minimum height would otherwise cap the table at a row or two in a default-size tool window.
+        tabs.minimumSize = Dimension(0, MIN_TABS_HEIGHT)
         add(top, BorderLayout.NORTH)
         add(
             JBSplitter(true, INDICES_SPLIT).apply {
@@ -109,11 +118,17 @@ class ShardviewPanel(
         loadIndices()
     }
 
+    // Whatever was on screen belongs to the previous connection, and a failed load must not leave it behind.
+    private fun clearAll() {
+        generation++
+        indices.set(emptyList())
+        mapping.text = ""
+        result.text = ""
+    }
+
     private fun loadIndices() {
-        if (connections.selectedItem !is Connection) {
-            generation++
-            return indices.set(emptyList())
-        }
+        clearAll()
+        if (connections.selectedItem !is Connection) return
         background("Loading indices…", { it.indices() }) { list ->
             indices.set(list)
             status.text = "${list.size} indices"
@@ -121,6 +136,7 @@ class ShardviewPanel(
     }
 
     private fun loadMapping() {
+        mapping.text = ""
         val index = selectedIndex() ?: return
         background("Loading mapping of $index…", { it.mapping(index) }) {
             mapping.text = pretty(it)
@@ -129,6 +145,7 @@ class ShardviewPanel(
     }
 
     private fun runSearch() {
+        result.text = ""
         val index = selectedIndex() ?: return run { status.text = "Choose an index first." }
         val body =
             runCatching { Json.parseToJsonElement(query.text) as JsonObject }.getOrElse {
@@ -205,21 +222,26 @@ class ShardviewPanel(
             return when (column) {
                 0 -> index.name
                 1 -> index.health
-                2 -> index.docs
+                DOCS_COLUMN -> index.luceneDocs
                 else -> StringUtil.formatFileSize(index.sizeBytes)
             }
         }
     }
 
     private companion object {
-        val COLUMNS = listOf("Index", "Health", "Documents", "Size")
+        val COLUMNS = listOf("Index", "Health", "Docs (Lucene)", "Size")
+        const val DOCS_COLUMN = 2
+        const val DOCS_TIP =
+            "Lucene documents, as the engine reports them: hidden nested documents are included. " +
+                "Use the count tool or a count query for the number of top-level documents."
         const val DEFAULT_QUERY = """{
   "query": {
     "match_all": {}
   },
   "size": 10
 }"""
-        const val INDICES_SPLIT = 0.35f
+        const val INDICES_SPLIT = 0.6f
+        const val MIN_TABS_HEIGHT = 60
         const val CONSOLE_SPLIT = 0.4f
         const val STATUS_CHARS = 200
         val PRETTY = Json { prettyPrint = true }

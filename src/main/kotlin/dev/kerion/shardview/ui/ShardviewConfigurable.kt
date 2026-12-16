@@ -6,6 +6,7 @@ import com.intellij.openapi.options.Configurable
 import com.intellij.openapi.ui.ComboBox
 import com.intellij.openapi.ui.DialogWrapper
 import com.intellij.openapi.ui.ValidationInfo
+import com.intellij.openapi.util.text.StringUtil
 import com.intellij.ui.CollectionListModel
 import com.intellij.ui.SimpleListCellRenderer
 import com.intellij.ui.ToolbarDecorator
@@ -21,6 +22,7 @@ import dev.kerion.shardview.client.SearchException
 import dev.kerion.shardview.connection.AuthType
 import dev.kerion.shardview.connection.Connection
 import dev.kerion.shardview.connection.ConnectionStore
+import dev.kerion.shardview.connection.hasUserInfo
 import kotlinx.serialization.json.jsonPrimitive
 import java.net.URI
 import javax.swing.JButton
@@ -101,6 +103,11 @@ private class ConnectionDialog(
 
     fun secret(): String? = if (auth.selectedItem == AuthType.NONE) null else String(password.password)
 
+    // A long failure message must wrap, not stretch the dialog.
+    private fun showResult(text: String) {
+        testResult.text = "<html><body style='width: ${RESULT_WIDTH}px'>${StringUtil.escapeXmlEntities(text)}</body></html>"
+    }
+
     private fun updateFields() {
         username.isEnabled = auth.selectedItem == AuthType.BASIC
         password.isEnabled = auth.selectedItem != AuthType.NONE
@@ -124,6 +131,8 @@ private class ConnectionDialog(
         when {
             name.text.isBlank() -> ValidationInfo("Name is required", name)
             name.text.trim() in takenNames -> ValidationInfo("Another connection has this name", name)
+            hasUserInfo(url.text.trim()) ->
+                ValidationInfo("Do not put credentials in the URL; use the username and password fields", url)
             !isHttpUrl(url.text.trim()) -> ValidationInfo("URL must be a valid http:// or https:// address", url)
             else -> null
         }
@@ -131,7 +140,7 @@ private class ConnectionDialog(
     private fun test() {
         val connection = connection()
         val secret = secret()
-        testResult.text = "Testing…"
+        showResult("Testing…")
         ApplicationManager.getApplication().executeOnPooledThread {
             val text =
                 try {
@@ -140,10 +149,12 @@ private class ConnectionDialog(
                 } catch (e: SearchException) {
                     e.message.orEmpty()
                 }
-            ApplicationManager.getApplication().invokeLater({ testResult.text = text }, ModalityState.any())
+            ApplicationManager.getApplication().invokeLater({ showResult(text) }, ModalityState.any())
         }
     }
 }
 
 private fun isHttpUrl(text: String): Boolean =
     runCatching { URI(text) }.getOrNull()?.let { it.scheme in setOf("http", "https") && !it.host.isNullOrEmpty() } == true
+
+private const val RESULT_WIDTH = 360

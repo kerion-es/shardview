@@ -43,7 +43,7 @@ class EngineTest {
     fun `client reads health, indices, mapping, count and documents`() {
         assertEquals("green", client.health()["status"]?.jsonPrimitive?.content)
         val books = client.indices().single { it.name == "books" }
-        assertEquals(25L, books.docs)
+        assertEquals(25L, books.luceneDocs)
         assertEquals("green", books.health)
         assertTrue(books.sizeBytes > 0)
         val properties =
@@ -62,7 +62,7 @@ class EngineTest {
                 .jsonPrimitive.content,
         )
         assertEquals(null, client.document("books", "no-such-id"))
-        assertTrue(client.aliases() is JsonArray)
+        assertTrue(client.aliases().values.all { it.isNotEmpty() })
     }
 
     @Test
@@ -87,7 +87,7 @@ class EngineTest {
         )
         assertEquals("green", json(tools.clusterHealth("local")).jsonObject["status"]!!.jsonPrimitive.content)
         val indices = json(tools.listIndices("local")).jsonArray.map { it.jsonObject }
-        assertEquals(25L, indices.single { it["index"]!!.jsonPrimitive.content == "books" }["docs"]!!.jsonPrimitive.long)
+        assertEquals(25L, indices.single { it["index"]!!.jsonPrimitive.content == "books" }["lucene_docs"]!!.jsonPrimitive.long)
         assertTrue(tools.getMapping("local", "authors").contains("\"name\""))
 
         val hits = json(tools.search("local", "books", """{"query":{"match":{"title":"dune"}}}""")).jsonObject["hits"]!!.jsonObject

@@ -2,7 +2,7 @@
 # Runs the real IDE on a virtual display with the built plugin installed and its MCP server on.
 #   e2e/ide.sh start IDE_DIR PLUGIN_ZIP ENGINE_URL   (waits until the MCP server answers)
 #   e2e/ide.sh screenshot FILE.png
-#   e2e/ide.sh tour DIR ENGINE_URL      (drives the Shardview tool window and settings, and saves mapping.png, search.png, settings.png there)
+#   e2e/ide.sh tour DIR ENGINE_URL      (drives the Shardview tool window and settings, and saves default.png, mapping.png, search.png, settings.png there)
 #   e2e/ide.sh stop
 # The sandbox lives in build/e2e; the IDE's log is build/e2e/log/idea.log.
 set -euo pipefail
@@ -103,9 +103,10 @@ tour() {
     sleep 3
     xdotool key Return
     sleep 4
+    screenshot "$dir/default.png" # the tool window at its default size
     xdotool key ctrl+shift+apostrophe # maximize the tool window
     sleep 2
-    xdotool mousemove 710 430 mousedown 1 mousemove 710 350 mousemove 710 300 mouseup 1 # give the editors the room
+    xdotool mousemove 710 612 mousedown 1 mousemove 710 400 mousemove 710 300 mouseup 1 # the table keeps most of the height, so give the editors the room for the screenshots
     sleep 1
     click 200 192 # the first index row, to focus the table
     # The list is sorted by name and may hold system indices (OpenSearch records query insights), so count to books.

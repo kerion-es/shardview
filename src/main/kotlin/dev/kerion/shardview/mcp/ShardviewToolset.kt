@@ -26,7 +26,11 @@ class ShardviewToolset : McpToolset {
     ): String = tool { clusterHealth(connection) }
 
     @McpTool(name = "list_indices")
-    @McpDescription("Lists the indices of a connection with health, status, document count and size in bytes.")
+    @McpDescription(
+        "Lists the indices of a connection with health, status, size in bytes, and their aliases when they have any. " +
+            "lucene_docs is the engine's docs.count: it includes the hidden documents of nested fields, so it can be a multiple " +
+            "of the real number of documents. Use the count tool for the number of top-level documents.",
+    )
     suspend fun listIndices(
         @McpDescription(CONNECTION) connection: String,
     ): String = tool { listIndices(connection) }
@@ -60,10 +64,10 @@ class ShardviewToolset : McpToolset {
     ): String = tool { count(connection, index, query) }
 
     @McpTool(name = "get_document")
-    @McpDescription("Returns one document by its id.")
+    @McpDescription("Returns one document by its id. Takes one concrete index name, not wildcards or lists.")
     suspend fun getDocument(
         @McpDescription(CONNECTION) connection: String,
-        @McpDescription("Index name.") index: String,
+        @McpDescription("One index name, no wildcards.") index: String,
         @McpDescription("Document id.") id: String,
     ): String = tool { getDocument(connection, index, id) }
 

@@ -19,6 +19,13 @@ data class Connection(
     val insecureTls: Boolean = false,
 )
 
+private val USER_INFO = Regex("^([a-zA-Z][a-zA-Z0-9+.-]*://)[^/?#]*@")
+
+fun hasUserInfo(url: String): Boolean = USER_INFO.containsMatchIn(url)
+
+/** Credentials typed into a URL never authenticate (the client ignores them), so they are dropped rather than kept in plain text. */
+fun stripUserInfo(url: String): String = USER_INFO.replaceFirst(url, "$1")
+
 /** Where connections and their secrets come from: the IDE settings in the plugin, plain values in tests. */
 interface ConnectionSource {
     fun connections(): List<Connection>

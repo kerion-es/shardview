@@ -2,6 +2,7 @@ package dev.kerion.shardview.client
 
 import dev.kerion.shardview.connection.AuthType
 import dev.kerion.shardview.connection.Connection
+import dev.kerion.shardview.connection.stripUserInfo
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -12,26 +13,30 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import java.io.IOException
 import java.io.InputStream
+import java.net.ConnectException
 import java.net.Socket
 import java.net.URI
 import java.net.URLEncoder
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
+import java.net.http.HttpTimeoutException
 import java.nio.charset.StandardCharsets
 import java.security.SecureRandom
+import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
 import java.time.Duration
 import java.util.Base64
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLEngine
+import javax.net.ssl.SSLHandshakeException
 import javax.net.ssl.X509ExtendedTrustManager
 
 data class IndexInfo(
     val name: String,
     val health: String,
     val status: String,
-    val docs: Long,
+    val luceneDocs: Long,
     val sizeBytes: Long,
 )
 
@@ -59,14 +64,18 @@ class SearchClient(
                     name = o.text("index"),
                     health = o.text("health"),
                     status = o.text("status"),
-                    docs = o.text("docs.count").toLongOrNull() ?: 0,
+                    luceneDocs = o.text("docs.count").toLongOrNull() ?: 0,
                     sizeBytes = o.text("store.size").toLongOrNull() ?: 0,
                 )
             }
 
     override fun close() = http.close()
 
-    fun aliases(): JsonElement = parse(send("GET", "_cat/aliases?format=json"))
+    /** Alias names by index name. */
+    fun aliases(): Map<String, List<String>> =
+        (parse(send("GET", "_cat/aliases?format=json&h=alias,index")) as? JsonArray ?: JsonArray(emptyList()))
+            .map { it.asObject() }
+            .groupBy({ it.text("index") }, { it.text("alias") })
 
     fun mapping(index: String): JsonObject = getObject("$index/_mapping", index)
 
@@ -110,10 +119,7 @@ class SearchClient(
         val text = String(bytes, 0, minOf(bytes.size, maxBytes), StandardCharsets.UTF_8)
         if (response.statusCode() >= HTTP_BAD_REQUEST) throw errorOf(connection, response.statusCode(), text, index)
         if (bytes.size > maxBytes) {
-            throw SearchException(
-                "The response is larger than $maxBytes bytes. Ask for fewer hits, " +
-                    "limit the fields with _source, or narrow the query.",
-            )
+            throw ResponseTooLarge(maxBytes)
         }
         return text
     }
@@ -122,10 +128,7 @@ class SearchClient(
         try {
             http.send(request, HttpResponse.BodyHandlers.ofInputStream())
         } catch (e: IOException) {
-            throw SearchException(
-                "Cannot reach '${connection.name}' at ${connection.url}: ${e.message ?: e.javaClass.simpleName}",
-                cause = e,
-            )
+            throw unreachable(connection, e)
         }
 
     private fun getObject(
@@ -190,6 +193,26 @@ class SearchClient(
     }
 }
 
+internal fun unreachable(
+    connection: Connection,
+    e: IOException,
+): SearchException {
+    val causes = generateSequence<Throwable>(e) { it.cause }.toList()
+    val reason =
+        when {
+            causes.any { it is SSLHandshakeException || it is CertificateException } ->
+                return SearchException(
+                    "The certificate of '${connection.name}' is not trusted (self-signed?). " +
+                        "Tick 'Do not verify the TLS certificate' only if you trust this server.",
+                    cause = e,
+                )
+            causes.any { it is ConnectException } -> "connection refused"
+            causes.any { it is HttpTimeoutException } -> "timed out"
+            else -> e.message ?: e.javaClass.simpleName
+        }
+    return SearchException("Cannot reach '${connection.name}' at ${stripUserInfo(connection.url)}: $reason", cause = e)
+}
+
 private fun JsonElement.asObject(): JsonObject =
     this as? JsonObject ?: throw SearchException("Unexpected response, expected a JSON object: ${toString().take(ERROR_BODY_CHARS)}")
 
@@ -202,7 +225,7 @@ private fun buildRequest(
 ): HttpRequest =
     try {
         HttpRequest
-            .newBuilder(URI.create(connection.url.trimEnd('/') + "/" + pathAndQuery))
+            .newBuilder(URI.create(stripUserInfo(connection.url).trimEnd('/') + "/" + pathAndQuery))
             .timeout(REQUEST_TIMEOUT)
             .header("Accept", "application/json")
             .apply { authorization(connection, secret)?.let { header("Authorization", it) } }

@@ -43,7 +43,7 @@ class ConnectionStore :
         state.connections.map {
             Connection(
                 name = it.name,
-                url = it.url,
+                url = stripUserInfo(it.url),
                 auth = AuthType.entries.firstOrNull { type -> type.name == it.auth } ?: AuthType.NONE,
                 username = it.username,
                 insecureTls = it.insecureTls,

@@ -7,3 +7,8 @@ open class SearchException(
     val errorType: String? = null,
     cause: Throwable? = null,
 ) : Exception(message, cause)
+
+/** The response passed the byte limit; each tool adds the advice that fits what it can do. */
+class ResponseTooLarge(
+    limit: Int,
+) : SearchException("The response is larger than $limit bytes.")

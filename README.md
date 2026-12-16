@@ -3,7 +3,7 @@
 A free, open-source Elasticsearch and OpenSearch client for JetBrains IDEs that also gives the AI agents connected to the
 IDE read-only tools to query your clusters.
 
-- Browse the indices of each connection: health, document count and size.
+- Browse the indices of each connection: health, Lucene document count and size.
 - See the mapping of an index.
 - Run `_search` queries from a JSON console.
 - Let agents list connections, read cluster health, indices and mappings, search, count and fetch documents, through the
@@ -39,7 +39,11 @@ From a build: `./gradlew buildPlugin`, then **Settings | Plugins | ⚙ | Install
 `build/distributions/shardview-<version>.zip`.
 
 Then add a connection in **Settings | Tools | Shardview**: a name, the URL (`http://localhost:9200`), and no authentication,
-a username and password, or an API key. **Test Connection** checks it.
+a username and password, or an API key. Put credentials in the fields, not in the URL; a URL with `user:pass@` is rejected.
+**Test Connection** checks it.
+
+Default Elasticsearch 8/9 installs serve HTTPS with a self-signed certificate. For such a development cluster, tick
+**Do not verify the TLS certificate** in the connection; only do it for servers you trust.
 
 ## Connect an agent
 
@@ -59,13 +63,14 @@ The tools are served by the MCP server bundled with the IDE (2025.2 and later):
 |--------------------|----------------------------------|-----------------------------------------------------|
 | `list_connections` |                                  | Name, URL and auth type of each connection          |
 | `cluster_health`   | `connection`                     | `_cluster/health`                                   |
-| `list_indices`     | `connection`                     | Health, status, document count and size per index   |
+| `list_indices`     | `connection`                     | Health, status, `lucene_docs`, size and aliases     |
 | `get_mapping`      | `connection`, `index`            | The mapping of the index                            |
 | `search`           | `connection`, `index`, `query`   | The raw `_search` response; `query` is query DSL    |
 | `count`            | `connection`, `index`, `query`?  | `{"count": n}`                                      |
 | `get_document`     | `connection`, `index`, `id`      | The document                                        |
 
-`index` accepts comma-separated names and wildcards. Errors come back as tool errors with a message meant for the agent, such as
+`lucene_docs` is the engine's `docs.count`, which also counts the hidden documents of nested fields; use `count` for the number of
+documents. `index` accepts comma-separated names and wildcards (`get_document` takes a single name). Errors come back as tool errors with a message meant for the agent, such as
 `Index 'missing' does not exist on 'local'.` or `size must be a number no larger than 100; page with from/search_after for more.`
 
 Examples, from the end-to-end test against Elasticsearch 9:
@@ -75,8 +80,8 @@ list_connections {}
 [{"name":"local","url":"http://127.0.0.1:19200","auth":"none"}]
 
 list_indices {"connection":"local"}
-[{"index":"authors","health":"green","status":"open","docs":23,"size_bytes":7027},
- {"index":"books","health":"green","status":"open","docs":25,"size_bytes":12849}]
+[{"index":"authors","health":"green","status":"open","lucene_docs":23,"size_bytes":7027},
+ {"index":"books","health":"green","status":"open","lucene_docs":25,"size_bytes":12849}]
 
 search {"connection":"local","index":"books","query":"{\"query\":{\"match\":{\"title\":\"dune\"}},\"_source\":[\"title\",\"author\"]}"}
 {"took":25,"timed_out":false,"_shards":{"total":1,"successful":1,"skipped":0,"failed":0},
