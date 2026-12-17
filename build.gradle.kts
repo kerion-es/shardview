@@ -1,6 +1,7 @@
 import org.jetbrains.intellij.platform.gradle.IntelliJPlatformType
 import org.jetbrains.intellij.platform.gradle.TestFrameworkType
 import org.jetbrains.intellij.platform.gradle.models.ProductRelease
+import org.jetbrains.intellij.platform.gradle.tasks.VerifyPluginTask.FailureLevel
 
 plugins {
     id("org.jetbrains.kotlin.jvm") version "2.2.21"
@@ -10,7 +11,7 @@ plugins {
 }
 
 group = "dev.kerion"
-version = "0.1.0"
+version = "0.1.1"
 
 kotlin {
     jvmToolchain(21)
@@ -51,6 +52,7 @@ intellijPlatform {
     // Indexing settings starts a whole IDE; the settings page is small enough to find without it.
     buildSearchableOptions = false
     pluginConfiguration {
+        changeNotes = provider { changeNotes(project.version.toString()) }
         ideaVersion {
             // 2025.2 GA: the first build whose bundled MCP server has the mcpToolset extension point.
             sinceBuild = "252.23892"
@@ -58,6 +60,12 @@ intellijPlatform {
         }
     }
     pluginVerification {
+        failureLevel =
+            listOf(
+                FailureLevel.COMPATIBILITY_PROBLEMS,
+                FailureLevel.INVALID_PLUGIN,
+                FailureLevel.SCHEDULED_FOR_REMOVAL_API_USAGES,
+            )
         ides {
             // CI checks one more IDE per job: "latest" or a TYPE-VERSION such as IU-2025.3.6.3.
             when (val ide = providers.gradleProperty("shardview.verifyIde").orNull) {
@@ -78,6 +86,31 @@ intellijPlatform {
     }
     publishing {
         token = providers.environmentVariable("PUBLISH_TOKEN")
+    }
+}
+
+// The "What's New" of a version in the IDE and on Marketplace: its CHANGELOG.md items, as HTML.
+fun changeNotes(version: String): String {
+    val changelog = file("CHANGELOG.md").readText()
+    val heading = "## $version\n"
+    require(heading in changelog) { "CHANGELOG.md has no section for $version" }
+    val items =
+        changelog
+            .substringAfter(heading)
+            .substringBefore("\n## ")
+            .split(Regex("\n(?=- )"))
+            .map { it.trim() }
+            .filter { it.startsWith("- ") }
+    return items.joinToString("", "<ul>", "</ul>") { item ->
+        val text =
+            item
+                .removePrefix("- ")
+                .replace(Regex("\\s*\n\\s*"), " ")
+                .replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace(Regex("`([^`]+)`"), "<code>$1</code>")
+        "<li>$text</li>"
     }
 }
 

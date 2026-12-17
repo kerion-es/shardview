@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- The connection list no longer uses a platform API that is scheduled for removal.
+
 ## 0.1.0
 
 First release.

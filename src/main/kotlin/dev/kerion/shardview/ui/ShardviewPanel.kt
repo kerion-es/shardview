@@ -12,6 +12,7 @@ import com.intellij.openapi.ui.ComboBox
 import com.intellij.openapi.util.text.StringUtil
 import com.intellij.ui.EditorTextField
 import com.intellij.ui.JBSplitter
+import com.intellij.ui.SimpleListCellRenderer
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBScrollPane
 import com.intellij.ui.components.JBTabbedPane
@@ -54,8 +55,9 @@ class ShardviewPanel(
 
     init {
         connections.renderer =
-            com.intellij.ui.SimpleListCellRenderer
-                .create("") { it.name }
+            SimpleListCellRenderer.create { label, connection, _ ->
+                label.text = connection?.name.orEmpty()
+            }
         connections.addActionListener { if (!rebuilding) loadIndices() }
         table.tableHeader =
             object : JTableHeader(table.columnModel) {
