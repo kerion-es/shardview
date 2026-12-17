@@ -12,10 +12,10 @@ import com.intellij.openapi.ui.ComboBox
 import com.intellij.openapi.util.text.StringUtil
 import com.intellij.ui.EditorTextField
 import com.intellij.ui.JBSplitter
-import com.intellij.ui.SimpleListCellRenderer
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBScrollPane
 import com.intellij.ui.components.JBTabbedPane
+import com.intellij.ui.dsl.listCellRenderer.textListCellRenderer
 import com.intellij.ui.table.JBTable
 import com.intellij.util.ui.JBUI
 import dev.kerion.shardview.client.IndexInfo
@@ -54,10 +54,7 @@ class ShardviewPanel(
     private var rebuilding = false
 
     init {
-        connections.renderer =
-            SimpleListCellRenderer.create { label, connection, _ ->
-                label.text = connection?.name.orEmpty()
-            }
+        connections.renderer = textListCellRenderer { it.name }
         connections.addActionListener { if (!rebuilding) loadIndices() }
         table.tableHeader =
             object : JTableHeader(table.columnModel) {
